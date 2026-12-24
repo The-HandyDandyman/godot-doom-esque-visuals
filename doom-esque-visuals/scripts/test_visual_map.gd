@@ -17,8 +17,8 @@ extends Node3D
 var sky_offset:Vector2 = Vector2.ZERO
 
 func _ready():
-	ShaderGlobalManager.set_lightmap(lightmap,diminishmap,lightmap_origin,lightmap_size)
-	var palette_test:TextureRect = ScreenOverlay.get_node("ScreenOverlay/OverlayB/PaletteTest")
+	#ShaderGlobalManager.set_lightmap(lightmap,diminishmap,lightmap_origin,lightmap_size)
+	var palette_test:TextureRect = ScreenOverlay.get_node("ScreenOverlay/PaletteTest")
 	if palette_test:
 		palette_test.visible = true
 	setup_sky_offset()

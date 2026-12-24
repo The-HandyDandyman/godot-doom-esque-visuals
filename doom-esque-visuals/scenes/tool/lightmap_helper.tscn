@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://rjnscvy1k4oa"]
+
+[ext_resource type="Script" uid="uid://b22tf3qv5k2dm" path="res://scripts/tool/lightmap_helper.gd" id="1_cxsqr"]
+
+[node name="LightmapHelper" type="Node" unique_id=880362937]
+script = ExtResource("1_cxsqr")

@@ -45,13 +45,16 @@ uniform int overlay_rotation:hint_range(-360,360);
 uniform bool flip_overlay = false;
 uniform bool backflip_overlay = false;
 uniform bool overlay_world_pos = true;
-uniform int front_mask_overlay:hint_range(-1,1);
+uniform int front_mask_overlay:hint_enum("Ignore Mask","Follow Mask","Invert Mask");
 uniform bool use_back_mask_overlay = false;
-uniform int back_mask_overlay:hint_range(-1,1);
+uniform int back_mask_overlay:hint_enum("Ignore Mask","Follow Mask","Invert Mask");
 
-group_uniforms Lightmap;
+group_uniforms Lightmap_General;
 uniform sampler2D lightmap:hint_default_white,filter_nearest,repeat_disable;
 uniform int use_lightmap:hint_enum("Disabled","Enabled","Global") = 2;
+uniform int use_lightmap_type:hint_enum("World-Space","ID Lookup");
+instance uniform int sector_id;
+group_uniforms Worldspace_Lightmap;
 uniform vec2 lightmap_size = vec2(1.0);
 uniform vec2 lightmap_origin = vec2(0.0);
 global uniform sampler2D global_lightmap:hint_default_white,filter_nearest,repeat_disable;
@@ -92,16 +95,26 @@ uniform vec2  flow_dir = vec2(1.0, 0.0);
 uniform float flow_speed : hint_range(0.0, 5.0) = 0.0;
 uniform bool flat_warping = false;
 
-group_uniforms Palette;
+group_uniforms Palette_Globals;
+uniform bool use_global_adapt = true;
+uniform bool use_global_in = false;
+uniform bool use_global_out = false;
+group_uniforms Palette_Adapt;
+uniform sampler2D adapt_palette: filter_nearest, source_color;
+uniform int use_adapt_palette:hint_enum("Disabled", "Texture", "Post-modulate", "Texture + Post-modulate");
+group_uniforms Palette_Swap;
 uniform bool use_palette_swap = false;
 uniform sampler2D palette_in: filter_nearest, source_color;
 uniform sampler2D palette_out: filter_nearest, hint_default_transparent, source_color;
-uniform ivec2 palette_size;
 uniform ivec2 palette_offset;
+
+global uniform sampler2D global_adapt_palette: filter_nearest, source_color;
+global uniform sampler2D global_palette_in: filter_nearest, source_color;
+global uniform sampler2D global_palette_out: filter_nearest, source_color;
+
 group_uniforms Palette_Scroll;
 uniform bool use_palette_scroll = false;
 uniform vec2 palette_scroll_speed;
-
 
 varying vec3 world_position;
 varying vec2 base_uv;
@@ -123,9 +136,32 @@ float diminish_factor_calc(float min_val,float max_val, float dim_curve, float v
 	return  mix(dim,(floor(dim * float(color_bands)) / float(color_bands)),float(color_banding)); // Apply color banding if needed
 }
 
-vec3 palette_swap(vec3 original_color){
-	float actual_time = mix(TIME,pausable_time,float(use_pausable_time));
+vec3 palette_adapt(vec3 original_color){
 	vec3 final_color = original_color;
+	ivec2 palette_size = use_global_adapt ? textureSize(global_adapt_palette, 0):textureSize(adapt_palette, 0);
+	float best_diff = 4.00;
+	// Palette row scan
+	for (int y = 0; y < palette_size.y; y += 1){// Palette column scan
+		for (int x = 0; x < palette_size.x; x += 1){
+			vec3 pal_pix = use_global_adapt ? texelFetch(global_adapt_palette, ivec2(x, y), 0).rgb : texelFetch(adapt_palette, ivec2(x, y), 0).rgb;
+			// Slightly faster than distance()
+			float this_diff = (
+				abs(original_color.r - pal_pix.r) +
+				abs(original_color.g - pal_pix.g) +
+				abs(original_color.b - pal_pix.b));
+			if (this_diff < best_diff){
+				best_diff = this_diff;
+				final_color = pal_pix.rgb;
+			}
+		}
+	}
+	return final_color;
+}
+
+vec3 palette_swap(vec3 original_color){
+	float actual_time = use_pausable_time ? pausable_time : TIME;
+	vec3 final_color = original_color;
+	ivec2 palette_size = use_global_in ? textureSize(global_palette_in,0) : textureSize(palette_in,0);
 	vec2 uv_offset = 1.0/vec2(palette_size);
 	int x = 0;
 	for (int x = 0; x < palette_size.x; x++){
@@ -133,22 +169,19 @@ vec3 palette_swap(vec3 original_color){
 			vec2 palette_uv = vec2(float(x) + 0.5, float(y) + 0.5) * uv_offset;
 			// Set palette offset properly and ensure it's modulated to the palette size
 			vec2 pal_offset = vec2(mod(float(x + palette_offset.x), float(palette_size.x)),mod(float(y + palette_offset.y), float(palette_size.y)));
-			vec2 pal_scroll = (palette_scroll_speed * actual_time);
-			vec2 pal_scroll_offset = pal_offset + pal_scroll;
-			
+			vec2 pal_scroll_offset = pal_offset + vec2((palette_scroll_speed * actual_time));
 			pal_offset = mix(pal_offset,pal_scroll_offset,float(use_palette_scroll));
 			// Set new palette UV using the pal_offset and the uv_offset
 			vec2 new_palette_uv = vec2(pal_offset.x + 0.5, pal_offset.y + 0.5) * uv_offset;
 			
-			vec4 old_color = texture(palette_in, palette_uv);
-			vec4 new_color = texture(palette_out, new_palette_uv);
+			vec4 old_color = use_global_in ? texture(global_palette_in, palette_uv) : texture(palette_in, palette_uv);
+			vec4 new_color = use_global_out ? texture(global_palette_out, new_palette_uv) : texture(palette_out, new_palette_uv);
 			// If you're offsetting palette: make sure no two colors on your palette index are the same! Original code used 0.0 but 0.01 has seemed to work better in this case
 			float same_color = step(distance(final_color, old_color.rgb), 0.01);
-			
 			final_color = mix(final_color, new_color.rgb, same_color * float(new_color.a > 0.001));
 		}
 	}
-	return mix(original_color,final_color,float(use_palette_swap));
+	return final_color;
 }
 
 void vertex() {
@@ -175,13 +208,13 @@ vec2 uv_calc(float scale, sampler2D albedo_in, vec2 offset, bool world_pos,int r
 	vec2 uv_side_z = world_position.xy / -scale * ratio;
 	// If any of these values are off, assume normals got distorted from rotation and correct accordingly!
 	// If the normal's x or y is less than 0, assume it's flipped incorrectly
-	uv_top.y = mix(uv_top.y,-uv_top.y,float(world_normal.y < 0.0));
-	uv_side_x.x = mix(uv_side_x.x,-uv_side_x.x,float(world_normal.x < 0.0));
+	uv_top.y = world_normal.y < 0.0 ? -uv_top.y : uv_top.y;
+	uv_side_x.x = world_normal.x < 0.0 ? -uv_side_x.x : uv_side_x.x;
 	// If the normal.z is more than 0, assume it's flipped incorrectly
-	uv_side_z.x = mix(uv_side_z.x,-uv_side_z.x,float(world_normal.z > 0.0));
+	uv_side_z.x = world_normal.z > 0.0 ? -uv_side_z.x : uv_side_z.x;
 	vec2 result = (top_weight > side_x_weight && top_weight > side_z_weight) ? uv_top :
 		(side_x_weight > side_z_weight) ? uv_side_x : uv_side_z;
-	result = mix(base_uv,result,float(world_pos)); // Use world_pos as toggle between base_uv and world_pos uv
+	result = world_pos ? result : base_uv; // Use world_pos as toggle between base_uv and world_pos uv
 	result += offset / texsize;
 	// Convert degree integer to a float in radians
 	float rad = radians(float(rot));
@@ -191,14 +224,14 @@ vec2 uv_calc(float scale, sampler2D albedo_in, vec2 offset, bool world_pos,int r
 	// apply sine and cosine
 	result = vec2(result.x * cos_angle - result.y * sin_angle,result.x * sin_angle + result.y * cos_angle);
 	// Fix back if back-facing and fix_back is enabled
-	result.x = mix(result.x,-result.x,float(!frontface && fix_back));
-	result.x = mix(result.x,-result.x,float(flip_texture));
+	result.x = !frontface && fix_back ? -result.x : result.x;
+	result.x = flip_texture ? -result.x : result.x;
 	return result;
 }
 
 vec4 create_full_albedo(sampler2D albedo_tex, vec2 given_uv,int mask,vec4 mask_albedo, vec4 modcolor, vec4 fragcoord){
 	// Choose between using TIME and using the global pausable time
-	float actual_time = mix(TIME,pausable_time,float(use_pausable_time));
+	float actual_time = use_pausable_time ? pausable_time : TIME;
 	// Handle flat warping
 	float warp_time = actual_time * warp_speed;
 	vec2 warped_uv = given_uv + normalize(flow_dir) * actual_time * flow_speed;
@@ -208,23 +241,19 @@ vec4 create_full_albedo(sampler2D albedo_tex, vec2 given_uv,int mask,vec4 mask_a
 	float warped_y = ny + warp_intensity * sin(warp_time + nx * 2.0);
 	warped_uv = vec2(warped_x,warped_y) * warp_closeness;
 	// Choose whether or not to use warped uv over the normal uv
-	given_uv = mix(given_uv,warped_uv,float(flat_warping));
+	given_uv = flat_warping ? warped_uv : given_uv;
 	vec4 result_albedo = texture(albedo_tex, given_uv);
-	if (mask == 1){
-		result_albedo.a *= mask_albedo.r + mask_intensity;
-	} else if (mask == -1){
-		result_albedo.a *= 1.0 - mask_albedo.r - mask_intensity;
-	}
-	result_albedo.rgb = palette_swap(result_albedo.rgb);
+	result_albedo.a = mask == 1 ? result_albedo.a * (mask_albedo.r + mask_intensity) : result_albedo.a;
+	result_albedo.a = mask == 2 ? result_albedo.a * (1.0 - mask_albedo.r - mask_intensity) : result_albedo.a;
+	result_albedo.rgb = (use_adapt_palette == 1 || use_adapt_palette >= 4) ? palette_adapt(result_albedo.rgb) : result_albedo.rgb;
+	result_albedo.rgb = use_palette_swap ? palette_swap(result_albedo.rgb) : result_albedo.rgb;
 	result_albedo *= modcolor;
+	result_albedo.rgb = (use_adapt_palette >= 2) ? palette_adapt(result_albedo.rgb) : result_albedo.rgb;
 	return result_albedo;
 }
 
 void fragment() {
-	if (!render_front && FRONT_FACING){ //Discard if render front or render back are disabled
-		discard;
-	}
-	if (!render_back && !FRONT_FACING){
+	if ((!render_front && FRONT_FACING) || (!render_back && !FRONT_FACING)){ //Discard if render front or render back are disabled
 		discard;
 	}
 	norm_normal = normalize(world_normal);
@@ -239,7 +268,7 @@ void fragment() {
 	vec2 uv = uv_calc(tile_scale,texture_albedo,texture_offset,tex_world_pos,rotation_degrees,FRONT_FACING);
 	// repeat process for mask
 	vec2 mask_uv = uv_calc(mask_scale,mask_texture,mask_offset,mask_world_pos,mask_rotation,FRONT_FACING);
-	mask_uv.x = mix(mask_uv.x,-mask_uv.x,float(mask_back_flip && !FRONT_FACING)); // Flip mask if not front facing and marked to be flipped backwards
+	mask_uv.x = (mask_back_flip && !FRONT_FACING) ? -mask_uv.x : mask_uv.x; // Flip mask if not front facing and marked to be flipped backwards
 	// repeat process for overlay
 	vec2 overlay_uv = uv_calc(overlay_scale,overlay_texture,overlay_offset,overlay_world_pos,overlay_rotation,FRONT_FACING);
 	// Apply flip and backside flip
@@ -255,17 +284,17 @@ void fragment() {
 	final_albedo = base;
 	if (base.a < 0.0001 && final_overlay_mask == 1) {
 		final_albedo = vec4(0.0);     
-    } else if (over.a < 0.0001)  {
+	} else if (over.a < 0.0001)  {
 		final_albedo = base;     
 	} else { 
 		final_albedo = over;     
 	}
 	// Handle dithered transparency
-	ivec2 dither_size = ivec2(mix(vec2(textureSize(dither_tex, 0)),vec2(textureSize(global_dither_tex, 0)),float(use_global_dither)));
-	float target_dither_scale = mix(dither_scale,global_dither_scale,float(use_global_dither));
+	ivec2 dither_size = use_global_dither ? textureSize(global_dither_tex, 0) : textureSize(dither_tex, 0);
+	float target_dither_scale = use_global_dither ? global_dither_scale : dither_scale;
 	vec2 f_dither_size = vec2(1.0 / float(dither_size.x), 1.0 / float(dither_size.y)) * vec2(1.0 / target_dither_scale);
 	vec2 dither_uv = FRAGCOORD.xy * f_dither_size;
-	float dither_threshold = mix(texture(dither_tex, dither_uv).r, texture(global_dither_tex, dither_uv).r, float(use_global_dither));
+	float dither_threshold = use_global_dither ? texture(global_dither_tex, dither_uv).r : texture(dither_tex, dither_uv).r;
 	if (final_albedo.a < 0.001 || final_albedo.a < dither_threshold) {
 		discard;
 	}
@@ -274,29 +303,25 @@ void fragment() {
 	// Offset lightmap uv by view matrix normal
 	vec3 viewmatrix_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	lightmap_uv += viewmatrix_normal.xz * lightmap_bias;
-	vec4 light = texture(lightmap,lightmap_uv);
 	// Set lightmap to use global if the parameters check out, otherwise just keep the lightmap as is
-	light = mix(light,texture(global_lightmap,lightmap_uv),float(use_lightmap > 1));
+	vec4 light = (use_lightmap > 1) ? texture(global_lightmap,lightmap_uv) : texture(lightmap,lightmap_uv);
 	// Repeat process for diminishing lightmap
-	vec4 dim_tex = texture(diminish_map,lightmap_uv);
-	dim_tex = mix(dim_tex,texture(global_diminish_map,lightmap_uv),float(use_lightmap > 1));
-	
+	vec4 dim_tex = (use_lightmap > 1) ? texture(global_diminish_map,lightmap_uv) : texture(diminish_map,lightmap_uv);
 	// Handle light mask
-	vec2 light_mask_uv = mix(uv,overlay_uv,float(follow_overlay_uv));
+	vec2 light_mask_uv = follow_overlay_uv ? overlay_uv : uv;
 	vec3 light_mask_tex = texture(light_mask,light_mask_uv).rgb;
 	vec3 light_color_masked = light_mask_tex * vec3(light_mask_strength);
 	// Calculate light diminishing and fog
-	float vertex_diminish = mix(-VERTEX.z,length(VERTEX),float(radial_diminish));
+	float vertex_diminish = radial_diminish ? length(VERTEX) : -VERTEX.z;
 	float light_diminish_factor = diminish_factor_calc(light_min_diminish,light_max_diminish,light_diminish_curve,vertex_diminish);
 	float fog_diminish_factor = diminish_factor_calc(fog_min_diminish,fog_max_diminish,fog_diminish_curve,vertex_diminish);
 	// Create final light diminishing
 	vec3 final_light_diminish = mix(light.rgb,dim_tex.rgb,float(light_diminishing) * light_diminish_factor);
 	light_color_masked = screen(light_color_masked,final_light_diminish);
 	// Override lightmap with just nothing if lightmap usage is disabled
-	light_color_masked = mix(vec3(1.0),light_color_masked,float(use_lightmap > 0));
+	light_color_masked = use_lightmap > 0 ? light_color_masked : vec3(1.0); 
 	vec3 complete_albedo = final_albedo.rgb * light_color_masked;
 	// Handle fog
 	vec3 fog_albedo = mix(complete_albedo,fog_modulate.rgb,1.0 - fog_diminish_factor);
 	ALBEDO = mix(complete_albedo,fog_albedo,float(fog_diminishing));
-	//ALBEDO = final_light_diminish;
 }

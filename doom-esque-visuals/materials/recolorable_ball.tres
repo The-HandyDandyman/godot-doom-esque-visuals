@@ -1,0 +1,37 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://kn7ud0u38yeb"]
+
+[ext_resource type="Shader" uid="uid://semt281lb46i" path="res://shaders/billboard_sprite.gdshader" id="1_eiyx5"]
+[ext_resource type="Texture2D" uid="uid://bp5hcngnx806d" path="res://graphics/dimmapTest.png" id="2_8ip58"]
+[ext_resource type="Texture2D" uid="uid://bcok6fpjogbpt" path="res://graphics/dither/bayer8.png" id="3_0c50v"]
+[ext_resource type="Texture2D" uid="uid://ejb5kdjqwjjc" path="res://graphics/lightmapTest.png" id="4_kcdq8"]
+[ext_resource type="Texture2D" uid="uid://ct425gkwlmbqx" path="res://graphics/palette/prefcolor/prefcolor_1.png" id="5_58eje"]
+[ext_resource type="Texture2D" uid="uid://ooddohqafjkw" path="res://graphics/recolorableBall.png" id="6_iue7e"]
+
+[resource]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("1_eiyx5")
+shader_parameter/modulate = Color(1, 1, 1, 1)
+shader_parameter/y_billboard = false
+shader_parameter/sprite_texture = ExtResource("6_iue7e")
+shader_parameter/use_global_dither = true
+shader_parameter/dither_tex = ExtResource("3_0c50v")
+shader_parameter/dither_scale = 2.0
+shader_parameter/lightmap = ExtResource("4_kcdq8")
+shader_parameter/use_lightmap = 2
+shader_parameter/use_lightmap_type = 0
+shader_parameter/lightmap_size = Vector2(40, 40)
+shader_parameter/lightmap_origin = Vector2(0, 0)
+shader_parameter/light_mask_strength = 1.0
+shader_parameter/diminish_map = ExtResource("2_8ip58")
+shader_parameter/use_pausable_time = true
+shader_parameter/use_global_adapt = true
+shader_parameter/use_global_in = false
+shader_parameter/use_global_out = false
+shader_parameter/use_adapt_palette = 0
+shader_parameter/use_palette_swap = true
+shader_parameter/palette_in = ExtResource("5_58eje")
+shader_parameter/palette_out = ExtResource("5_58eje")
+shader_parameter/palette_offset = Vector2i(0, 0)
+shader_parameter/use_palette_scroll = false
+shader_parameter/palette_scroll_speed = Vector2(-10, 0)

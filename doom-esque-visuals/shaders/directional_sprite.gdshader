@@ -28,9 +28,11 @@ global uniform float global_dither_scale;
 
 group_uniforms Lightmap;
 uniform sampler2D lightmap:hint_default_white,filter_nearest;
+uniform int use_lightmap:hint_enum("Disabled","Enabled","Global") = 2;
+uniform int use_lightmap_type:hint_enum("World-Space","ID Lookup");
+group_uniforms Worldspace_Lightmap;
 uniform vec2 lightmap_size = vec2(1.0);
 uniform vec2 lightmap_origin = vec2(0.0);
-uniform int use_lightmap:hint_enum("Disabled","Enabled","Global") = 2;
 global uniform sampler2D global_lightmap:hint_default_white,filter_nearest,repeat_disable;
 global uniform vec2 global_lightmap_size;
 global uniform vec2 global_lightmap_origin;
@@ -59,12 +61,23 @@ group_uniforms Pausable_Shader_Time;
 uniform bool use_pausable_time = true;
 global uniform float pausable_time = 0.0;
 
-group_uniforms Palette;
+group_uniforms Palette_Globals;
+uniform bool use_global_adapt = true;
+uniform bool use_global_in = false;
+uniform bool use_global_out = false;
+group_uniforms Palette_Adapt;
+uniform sampler2D adapt_palette: filter_nearest, source_color;
+uniform int use_adapt_palette:hint_enum("Disabled", "Texture", "Post-modulate", "Texture + Post-modulate");
+group_uniforms Palette_Swap;
 uniform bool use_palette_swap = false;
 uniform sampler2D palette_in: filter_nearest, source_color;
 uniform sampler2D palette_out: filter_nearest, hint_default_transparent, source_color;
-uniform ivec2 palette_size;
 uniform ivec2 palette_offset;
+
+global uniform sampler2D global_adapt_palette: filter_nearest, source_color;
+global uniform sampler2D global_palette_in: filter_nearest, source_color;
+global uniform sampler2D global_palette_out: filter_nearest, source_color;
+
 group_uniforms Palette_Scroll;
 uniform bool use_palette_scroll = false;
 uniform vec2 palette_scroll_speed;
@@ -87,9 +100,32 @@ float diminish_factor_calc(float min_val,float max_val, float dim_curve, float v
 }
 
 
+vec3 palette_adapt(vec3 original_color){
+	vec3 final_color = original_color;
+	ivec2 palette_size = use_global_adapt ? textureSize(global_adapt_palette, 0):textureSize(adapt_palette, 0);
+	float best_diff = 4.00;
+	// Palette row scan
+	for (int y = 0; y < palette_size.y; y += 1){// Palette column scan
+		for (int x = 0; x < palette_size.x; x += 1){
+			vec3 pal_pix = use_global_adapt ? texelFetch(global_adapt_palette, ivec2(x, y), 0).rgb : texelFetch(adapt_palette, ivec2(x, y), 0).rgb;
+			// Slightly faster than distance()
+			float this_diff = (
+				abs(original_color.r - pal_pix.r) +
+				abs(original_color.g - pal_pix.g) +
+				abs(original_color.b - pal_pix.b));
+			if (this_diff < best_diff){
+				best_diff = this_diff;
+				final_color = pal_pix.rgb;
+			}
+		}
+	}
+	return final_color;
+}
+
 vec3 palette_swap(vec3 original_color){
 	float actual_time = mix(TIME,pausable_time,float(use_pausable_time));
 	vec3 final_color = original_color;
+	ivec2 palette_size = use_global_in ? textureSize(global_palette_in,0) : textureSize(palette_in,0);
 	vec2 uv_offset = 1.0/vec2(palette_size);
 	int x = 0;
 	for (int x = 0; x < palette_size.x; x++){
@@ -102,15 +138,14 @@ vec3 palette_swap(vec3 original_color){
 			// Set new palette UV using the pal_offset and the uv_offset
 			vec2 new_palette_uv = vec2(pal_offset.x + 0.5, pal_offset.y + 0.5) * uv_offset;
 			
-			vec4 old_color = texture(palette_in, palette_uv);
-			vec4 new_color = texture(palette_out, new_palette_uv);
+			vec4 old_color = use_global_in ? texture(global_palette_in, palette_uv) : texture(palette_in, palette_uv);
+			vec4 new_color = use_global_out ? texture(global_palette_out, new_palette_uv) : texture(palette_out, new_palette_uv);
 			// If you're offsetting palette: make sure no two colors on your palette index are the same! Original code used 0.0 but 0.01 has seemed to work better in this case
 			float same_color = step(distance(final_color, old_color.rgb), 0.01);
-			
 			final_color = mix(final_color, new_color.rgb, same_color * float(new_color.a > 0.001));
 		}
 	}
-	return mix(original_color,final_color,float(use_palette_swap));
+	return final_color;
 }
 
 void vertex() {
@@ -131,7 +166,7 @@ void vertex() {
 			MODEL_MATRIX[3]
 		);
 	}
-    MODELVIEW_MATRIX = modified_model_view * mat4(
+	MODELVIEW_MATRIX = modified_model_view * mat4(
 	vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
 	vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
 	vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
@@ -146,13 +181,13 @@ void vertex() {
 	vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
 	vec4(0.0, 0.0, 0.0, 1.0));
 	// Determine if lightmap is global or not and use that to help with UV mapping
-	selected_lightmap_origin = mix(lightmap_origin,global_lightmap_origin,float(use_lightmap > 1));
-	selected_lightmap_size = mix(lightmap_size,global_lightmap_size,float(use_lightmap > 1));
+	selected_lightmap_origin = (use_lightmap > 1) ? global_lightmap_origin : lightmap_origin;
+	selected_lightmap_size = (use_lightmap > 1) ? global_lightmap_size : lightmap_size;
 	// Handle lightmap colors: we're handling it in here so that way the light is just one color
 	vec2 local_world_pos = world_origin.xz - selected_lightmap_origin;
 	adjusted_light_origin = (local_world_pos / selected_lightmap_size) + vec2(0.5);
-	light_color = mix(texture(lightmap,adjusted_light_origin).rgb,texture(global_lightmap,adjusted_light_origin).rgb,float(use_lightmap > 1));
-	dim_color = mix(texture(diminish_map,adjusted_light_origin).rgb,texture(global_diminish_map,adjusted_light_origin).rgb,float(use_lightmap > 1));
+	light_color = (use_lightmap > 1) ? texture(global_lightmap,adjusted_light_origin).rgb : texture(lightmap,adjusted_light_origin).rgb;
+	dim_color = (use_lightmap > 1) ? texture(global_diminish_map,adjusted_light_origin).rgb : texture(diminish_map,adjusted_light_origin).rgb;
 }
 
 
@@ -167,7 +202,7 @@ void fragment() {
 
 	// cam_dir = CAMERA_DIRECTION_WORLD; is sufficient for orthogonal camera
 	vec3 ray_origin = CAMERA_POSITION_WORLD;
-    // Instead of calculating object origin, uniform for mesh.global_position wold work better for x/y impostor billboard
+	// Instead of calculating object origin, uniform for mesh.global_position wold work better for x/y impostor billboard
 	vec3 object_origin = (MODEL_MATRIX * vec4(0.0,0.0,0.0,1.0)).xyz;
 	vec3 cam_dir = object_origin - ray_origin;
 	cam_dir = normalize((VIEW_MATRIX * vec4(cam_dir, 0.0)).xyz);
@@ -199,24 +234,26 @@ void fragment() {
 	vec2 frame = vec2(current_frame, _direction);
 	vec2 frame_size = vec2(f_ncolumns, f_directions);
 	vec2 sprite_uv = (UV + frame) / frame_size * vec2(flip, 1.0);
-	vec4 tex = texture(sprite_sheet, sprite_uv);
-	tex.rgb = palette_swap(tex.rgb);
-	vec4 final_albedo = tex * modulate;
+	vec4 final_albedo = texture(sprite_sheet, sprite_uv);
+	final_albedo.rgb = (use_adapt_palette == 1 || use_adapt_palette >= 4) ? palette_adapt(final_albedo.rgb) : final_albedo.rgb;
+	final_albedo.rgb = use_palette_swap ? palette_swap(final_albedo.rgb) : final_albedo.rgb;
+	final_albedo *= modulate;
+	final_albedo.rgb = (use_adapt_palette >= 2) ? palette_adapt(final_albedo.rgb) : final_albedo.rgb;
 	// Handle dithered transparency
-	ivec2 dither_size = ivec2(mix(vec2(textureSize(dither_tex, 0)),vec2(textureSize(global_dither_tex, 0)),float(use_global_dither)));
-	float target_dither_scale = mix(dither_scale,global_dither_scale,float(use_global_dither));
+	ivec2 dither_size = use_global_dither ? textureSize(global_dither_tex, 0) : textureSize(dither_tex, 0);
+	float target_dither_scale = use_global_dither ? global_dither_scale : dither_scale;
 	vec2 f_dither_size = vec2(1.0 / float(dither_size.x), 1.0 / float(dither_size.y)) * vec2(1.0 / target_dither_scale);
 	vec2 dither_uv = FRAGCOORD.xy * f_dither_size;
-	float dither_threshold = mix(texture(dither_tex, dither_uv).r, texture(global_dither_tex, dither_uv).r, float(use_global_dither));
+	float dither_threshold = use_global_dither ? texture(global_dither_tex, dither_uv).r : texture(dither_tex, dither_uv).r;
 	if (final_albedo.a < 0.001 || final_albedo.a < dither_threshold) {
 		discard;
 	}
 	// Apply light mask to light color
 	vec3 light_mask_tex = texture(light_mask,sprite_uv).rgb;
 	vec3 light_color_masked = light_mask_tex * vec3(light_mask_strength);
-	light_color_masked = mix(light_color_masked,vec3(1.0),1.0 - float(use_lightmap > 0));
+	light_color_masked = use_lightmap > 0 ? light_color_masked : vec3(1.0); 
 	// Calculate light diminishing and fog
-	float vertex_diminish = mix(-VERTEX.z,length(VERTEX),float(radial_diminish));
+	float vertex_diminish = radial_diminish ? length(VERTEX) : -VERTEX.z;
 	float light_diminish_factor = diminish_factor_calc(light_min_diminish,light_max_diminish,light_diminish_curve,vertex_diminish);
 	float fog_diminish_factor = diminish_factor_calc(fog_min_diminish,fog_max_diminish,fog_diminish_curve,vertex_diminish);
 	// Create final light diminishing
@@ -224,6 +261,6 @@ void fragment() {
 	light_color_masked = screen(light_color_masked,final_light_diminish);
 	vec3 complete_albedo = final_albedo.rgb * modulate.rgb * light_color_masked;
 	vec3 fog_albedo = mix(complete_albedo,fog_modulate.rgb,1.0 - fog_diminish_factor);
-	ALBEDO = mix(complete_albedo,fog_albedo,float(fog_diminishing));
+	ALBEDO = fog_diminishing ? fog_albedo : complete_albedo;
 	//ALBEDO = final_light_diminish;
 }

@@ -7,7 +7,7 @@ extends Node3D
 
 # Called when the node enters the scene tree for the first time.
 func _ready():
-	ShaderGlobalManager.set_lightmap(lightmap,diminishmap,lightmap_origin,lightmap_size)
+	#ShaderGlobalManager.set_lightmap(lightmap,diminishmap,lightmap_origin,lightmap_size)
 	#LightingManager.generate_tile_lightmap(grid_map)
 	
 	$Camera3D/AnimationPlayer.play("move")
