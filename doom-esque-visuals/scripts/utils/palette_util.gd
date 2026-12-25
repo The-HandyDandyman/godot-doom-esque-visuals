@@ -2,6 +2,7 @@ extends Node
 class_name PaletteUtil
 
 enum PaletteAdapt{DISABLED,TEXTURE,POSTMODULATE,TEXTURE_AND_POSTMODULATE}
+enum PaletteSwap{DISABLED,TEXTURE,POSTMODULATE}
 static func scramble(original:Texture) -> ImageTexture:
 	var og_pal:Image = original.get_image()
 	var width:int = og_pal.get_width()
@@ -43,11 +44,17 @@ static func set_palette_adapt(material:ShaderMaterial, use:PaletteAdapt = Palett
 	if !GeneralUtil.is_instance_valid_deep(material): return
 	material.set_shader_parameter("use_adapt_palette",use)
 
+static func set_palette_swap(material:ShaderMaterial, use:PaletteSwap = PaletteSwap.TEXTURE) -> void:
+	if !GeneralUtil.is_instance_valid_deep(material): return
+	material.set_shader_parameter("use_palette_swap",use)
+
 static func setup_palette(material:ShaderMaterial,adapt_pal:Texture = null,pal_in:Texture = null,pal_out:Texture = null,
 pal_offset:Vector2i = Vector2i.ZERO,pal_scroll:bool = false,pal_scroll_speed:Vector2 = Vector2.ZERO,use_globals:Array[bool] = [],
-pausable_shader_time:bool = true, screen_palette:bool = false, use_adapt_pal:PaletteAdapt = PaletteAdapt.DISABLED) -> void:
+pausable_shader_time:bool = true, screen_palette:bool = false, use_adapt_pal:PaletteAdapt = PaletteAdapt.DISABLED, use_pal_swap:PaletteSwap = PaletteSwap.DISABLED) -> void:
 	if !GeneralUtil.is_instance_valid_deep(material): return
-	if !screen_palette: set_palette_adapt(material,use_adapt_pal)
+	if !screen_palette: set_palette_adapt(material,use_adapt_pal if (adapt_pal != null) else PaletteAdapt.DISABLED)
+	if !screen_palette: set_palette_swap(material,use_pal_swap if (pal_in != null && pal_out != null) else PaletteSwap.DISABLED)
+	else: set_palette_param_enabled(material,"use_palette_swap",(pal_in != null && pal_out != null))
 	var globals_to_use:Array[bool] = [false,false,false]
 	for i in use_globals.size():
 		if i < globals_to_use.size():
@@ -57,8 +64,6 @@ pausable_shader_time:bool = true, screen_palette:bool = false, use_adapt_pal:Pal
 	if pal_in != null && pal_out != null:
 		set_palette(material,pal_in,"palette_in",globals_to_use[1])
 		set_palette(material,pal_in,"palette_out",globals_to_use[2])
-	else:
-		set_palette_param_enabled(material,"use_palette_swap",false)
 	set_palette_offset(material,pal_offset)
 	set_palette_scroll(material,pal_scroll,pal_scroll_speed)
 	set_palette_param_enabled(material,"use_pausable_time",pausable_shader_time)

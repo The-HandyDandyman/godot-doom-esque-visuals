@@ -77,6 +77,7 @@ global uniform bool color_banding = false;
 uniform sampler2D diminish_map:hint_default_white,filter_nearest,repeat_disable;
 global uniform sampler2D global_diminish_map:hint_default_white,filter_nearest,repeat_disable;
 global uniform int color_bands = 32;
+global uniform bool dither_fog = false;
 global uniform bool fog_diminishing = false;
 global uniform vec4 fog_modulate : source_color = vec4(0.0,0.0,0.0,1.0);
 global uniform float fog_min_diminish = 0.0;
@@ -103,7 +104,7 @@ group_uniforms Palette_Adapt;
 uniform sampler2D adapt_palette: filter_nearest, source_color;
 uniform int use_adapt_palette:hint_enum("Disabled", "Texture", "Post-modulate", "Texture + Post-modulate");
 group_uniforms Palette_Swap;
-uniform bool use_palette_swap = false;
+uniform int use_palette_swap:hint_enum("Disabled", "Texture", "Post-modulate");
 uniform sampler2D palette_in: filter_nearest, source_color;
 uniform sampler2D palette_out: filter_nearest, hint_default_transparent, source_color;
 uniform ivec2 palette_offset;
@@ -246,9 +247,10 @@ vec4 create_full_albedo(sampler2D albedo_tex, vec2 given_uv,int mask,vec4 mask_a
 	result_albedo.a = mask == 1 ? result_albedo.a * (mask_albedo.r + mask_intensity) : result_albedo.a;
 	result_albedo.a = mask == 2 ? result_albedo.a * (1.0 - mask_albedo.r - mask_intensity) : result_albedo.a;
 	result_albedo.rgb = (use_adapt_palette == 1 || use_adapt_palette >= 4) ? palette_adapt(result_albedo.rgb) : result_albedo.rgb;
-	result_albedo.rgb = use_palette_swap ? palette_swap(result_albedo.rgb) : result_albedo.rgb;
+	result_albedo.rgb = (use_palette_swap == 1) ? palette_swap(result_albedo.rgb) : result_albedo.rgb;
 	result_albedo *= modcolor;
 	result_albedo.rgb = (use_adapt_palette >= 2) ? palette_adapt(result_albedo.rgb) : result_albedo.rgb;
+	result_albedo.rgb = (use_palette_swap >= 2) ? palette_swap(result_albedo.rgb) : result_albedo.rgb;
 	return result_albedo;
 }
 
@@ -322,6 +324,8 @@ void fragment() {
 	light_color_masked = use_lightmap > 0 ? light_color_masked : vec3(1.0); 
 	vec3 complete_albedo = final_albedo.rgb * light_color_masked;
 	// Handle fog
-	vec3 fog_albedo = mix(complete_albedo,fog_modulate.rgb,1.0 - fog_diminish_factor);
-	ALBEDO = mix(complete_albedo,fog_albedo,float(fog_diminishing));
+	if (fog_diminishing){
+		complete_albedo = dither_fog ? mix(complete_albedo,fog_modulate.rgb,float((fog_diminish_factor < 0.001 || fog_diminish_factor < dither_threshold))) : mix(complete_albedo,fog_modulate.rgb,1.0 - fog_diminish_factor);
+	}
+	ALBEDO = complete_albedo;
 }

@@ -9,7 +9,7 @@ var light_diminish:bool = false
 func _ready():
 	use_pausable_time(true)
 	set_fog(fog)
-	set_light_dim(light_diminish)
+	#set_light_dim(light_diminish)
 
 func use_pausable_time(use:bool = true):
 	set_process(use)
@@ -33,13 +33,13 @@ func set_fog(active:bool,fog_modulate:Color = Color.BLACK,fog_diminish_curve:flo
 		RenderingServer.global_shader_parameter_set("fog_min_diminish",min_fog)
 		RenderingServer.global_shader_parameter_set("fog_max_diminish",max_fog)
 
-func set_light_dim(active:bool,light_diminish_curve:float = 5.5,min_light:float = 0.0, max_light:float = 6.0):
-	RenderingServer.global_shader_parameter_set("light_diminishing",active)
-	light_diminish = active
-	if active:
-		RenderingServer.global_shader_parameter_set("light_diminish_curve",light_diminish_curve)
-		RenderingServer.global_shader_parameter_set("light_min_diminish",min_light)
-		RenderingServer.global_shader_parameter_set("light_max_diminish",max_light)
+#func set_light_dim(active:bool,light_diminish_curve:float = 5.5,min_light:float = 0.0, max_light:float = 6.0):
+	#RenderingServer.global_shader_parameter_set("light_diminishing",active)
+	#light_diminish = active
+	#if active:
+		#RenderingServer.global_shader_parameter_set("light_diminish_curve",light_diminish_curve)
+		#RenderingServer.global_shader_parameter_set("light_min_diminish",min_light)
+		#RenderingServer.global_shader_parameter_set("light_max_diminish",max_light)
 
 # Use a LightmapHelper node instead of doing this!
 #func set_lightmap(lmap:Texture2D,dmap:Texture2D,maporigin:Vector2,mapsize:Vector2):

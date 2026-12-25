@@ -21,7 +21,7 @@ group_uniforms Palette_Adapt;
 uniform sampler2D adapt_palette: filter_nearest, source_color;
 uniform int use_adapt_palette:hint_enum("Disabled", "Texture", "Post-modulate", "Texture + Post-modulate");
 group_uniforms Palette_Swap;
-uniform bool use_palette_swap = false;
+uniform int use_palette_swap:hint_enum("Disabled", "Texture", "Post-modulate");
 uniform sampler2D palette_in: filter_nearest, source_color;
 uniform sampler2D palette_out: filter_nearest, hint_default_transparent, source_color;
 uniform ivec2 palette_offset;
@@ -84,9 +84,10 @@ vec3 palette_swap(vec3 original_color){
 
 void fragment() {
 	COLOR.rgb = (use_adapt_palette == 1 || use_adapt_palette >= 4) ? palette_adapt(COLOR.rgb) : COLOR.rgb;
-	COLOR.rgb = use_palette_swap ? palette_swap(COLOR.rgb) : COLOR.rgb;
+	COLOR.rgb = (use_palette_swap == 1) ? palette_swap(COLOR.rgb) : COLOR.rgb;
 	COLOR *= secondary_modulate;
 	COLOR.rgb = (use_adapt_palette >= 2) ? palette_adapt(COLOR.rgb) : COLOR.rgb;
+	COLOR.rgb = (use_palette_swap >= 1) ? palette_swap(COLOR.rgb) : COLOR.rgb;
 	vec2 uv = UV / TEXTURE_PIXEL_SIZE;
 	// Handle dithered transparency
 	ivec2 dither_size = ivec2(mix(vec2(textureSize(dither_tex, 0)),vec2(textureSize(global_dither_tex, 0)),float(use_global_dither)));

@@ -19,6 +19,9 @@
 [ext_resource type="Texture2D" uid="uid://djdstscpj6pmd" path="res://graphics/lampSprite.png" id="17_215ji"]
 [ext_resource type="AudioStream" uid="uid://dtdwyqllwj52q" path="res://sound/classroomTurmoilScary.mp3" id="18_rmfs4"]
 [ext_resource type="PackedScene" uid="uid://rjnscvy1k4oa" path="res://scenes/tool/lightmap_helper.tscn" id="19_otdea"]
+[ext_resource type="Shader" uid="uid://cudvg1b2451d" path="res://shaders/sky.gdshader" id="20_0tiud"]
+[ext_resource type="Texture2D" uid="uid://ddi2lmm0wifvy" path="res://graphics/palette/screen/PALETTE.png" id="21_f8s1g"]
+[ext_resource type="Texture2D" uid="uid://btqt2sc3gdbi8" path="res://graphics/panoramicSky.png" id="22_tu12e"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lmr8v"]
 render_priority = 0
@@ -71,14 +74,14 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_500o7"]
 material = SubResource("ShaderMaterial_lmr8v")
-size = Vector2(42, 42)
+size = Vector2(42, 26)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rmfs4"]
 render_priority = 0
@@ -131,7 +134,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -193,7 +196,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -201,6 +204,67 @@ shader_parameter/palette_scroll_speed = Vector2(0, 0)
 [sub_resource type="PlaneMesh" id="PlaneMesh_v5saw"]
 lightmap_size_hint = Vector2i(12, 12)
 material = SubResource("ShaderMaterial_b18ba")
+orientation = 0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v5saw"]
+render_priority = 0
+shader = ExtResource("1_jbn7v")
+shader_parameter/blend_sharpness = 4.0
+shader_parameter/render_front = true
+shader_parameter/render_back = true
+shader_parameter/use_global_dither = true
+shader_parameter/dither_scale = 1.0
+shader_parameter/texture_albedo = ExtResource("3_h2h7i")
+shader_parameter/modulate = Color(1, 1, 1, 1)
+shader_parameter/tile_scale = 1.0
+shader_parameter/texture_offset = Vector2(0, 0)
+shader_parameter/rotation_degrees = 0
+shader_parameter/fix_back = true
+shader_parameter/flip_texture = false
+shader_parameter/tex_world_pos = true
+shader_parameter/mask_texture = ExtResource("9_xw5h2")
+shader_parameter/mask_scale = 2.0
+shader_parameter/mask_offset = Vector2(0, 0)
+shader_parameter/mask_rotation = 0
+shader_parameter/mask_back_flip = false
+shader_parameter/mask_intensity = 0.0
+shader_parameter/mask_world_pos = false
+shader_parameter/overlay_modulate = Color(1, 1, 1, 1)
+shader_parameter/overlay_scale = 1.0
+shader_parameter/overlay_offset = Vector2(0, 0)
+shader_parameter/overlay_rotation = 0
+shader_parameter/flip_overlay = false
+shader_parameter/backflip_overlay = false
+shader_parameter/overlay_world_pos = true
+shader_parameter/front_mask_overlay = 0
+shader_parameter/use_back_mask_overlay = false
+shader_parameter/back_mask_overlay = 0
+shader_parameter/lightmap = ExtResource("4_h2h7i")
+shader_parameter/use_lightmap = 2
+shader_parameter/use_lightmap_type = 0
+shader_parameter/lightmap_size = Vector2(42, 42)
+shader_parameter/lightmap_origin = Vector2(0, 0)
+shader_parameter/light_mask_strength = 1.0
+shader_parameter/follow_overlay_uv = false
+shader_parameter/use_pausable_time = true
+shader_parameter/warp_speed = 1.0
+shader_parameter/warp_intensity = 0.12
+shader_parameter/warp_closeness = 2.0
+shader_parameter/flow_dir = Vector2(1, 0)
+shader_parameter/flow_speed = 0.0
+shader_parameter/flat_warping = false
+shader_parameter/use_global_adapt = true
+shader_parameter/use_global_in = false
+shader_parameter/use_global_out = false
+shader_parameter/use_adapt_palette = 0
+shader_parameter/use_palette_swap = 0
+shader_parameter/palette_offset = Vector2i(0, 0)
+shader_parameter/use_palette_scroll = false
+shader_parameter/palette_scroll_speed = Vector2(0, 0)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_w7v1l"]
+lightmap_size_hint = Vector2i(12, 12)
+material = SubResource("ShaderMaterial_v5saw")
 orientation = 0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_215ji"]
@@ -256,7 +320,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -264,67 +328,6 @@ shader_parameter/palette_scroll_speed = Vector2(0, 0)
 [sub_resource type="PlaneMesh" id="PlaneMesh_fjimi"]
 lightmap_size_hint = Vector2i(12, 12)
 material = SubResource("ShaderMaterial_215ji")
-orientation = 0
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_v5saw"]
-render_priority = 0
-shader = ExtResource("1_jbn7v")
-shader_parameter/blend_sharpness = 4.0
-shader_parameter/render_front = true
-shader_parameter/render_back = true
-shader_parameter/use_global_dither = true
-shader_parameter/dither_scale = 1.0
-shader_parameter/texture_albedo = ExtResource("3_h2h7i")
-shader_parameter/modulate = Color(1, 1, 1, 1)
-shader_parameter/tile_scale = 1.0
-shader_parameter/texture_offset = Vector2(0, 0)
-shader_parameter/rotation_degrees = 0
-shader_parameter/fix_back = true
-shader_parameter/flip_texture = false
-shader_parameter/tex_world_pos = true
-shader_parameter/mask_texture = ExtResource("9_xw5h2")
-shader_parameter/mask_scale = 2.0
-shader_parameter/mask_offset = Vector2(0, 0)
-shader_parameter/mask_rotation = 0
-shader_parameter/mask_back_flip = false
-shader_parameter/mask_intensity = 0.0
-shader_parameter/mask_world_pos = false
-shader_parameter/overlay_modulate = Color(1, 1, 1, 1)
-shader_parameter/overlay_scale = 1.0
-shader_parameter/overlay_offset = Vector2(0, 0)
-shader_parameter/overlay_rotation = 0
-shader_parameter/flip_overlay = false
-shader_parameter/backflip_overlay = false
-shader_parameter/overlay_world_pos = true
-shader_parameter/front_mask_overlay = 0
-shader_parameter/use_back_mask_overlay = false
-shader_parameter/back_mask_overlay = 0
-shader_parameter/lightmap = ExtResource("4_h2h7i")
-shader_parameter/use_lightmap = 2
-shader_parameter/use_lightmap_type = 0
-shader_parameter/lightmap_size = Vector2(42, 42)
-shader_parameter/lightmap_origin = Vector2(0, 0)
-shader_parameter/light_mask_strength = 1.0
-shader_parameter/follow_overlay_uv = false
-shader_parameter/use_pausable_time = true
-shader_parameter/warp_speed = 1.0
-shader_parameter/warp_intensity = 0.12
-shader_parameter/warp_closeness = 2.0
-shader_parameter/flow_dir = Vector2(1, 0)
-shader_parameter/flow_speed = 0.0
-shader_parameter/flat_warping = false
-shader_parameter/use_global_adapt = true
-shader_parameter/use_global_in = false
-shader_parameter/use_global_out = false
-shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
-shader_parameter/palette_offset = Vector2i(0, 0)
-shader_parameter/use_palette_scroll = false
-shader_parameter/palette_scroll_speed = Vector2(0, 0)
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_w7v1l"]
-lightmap_size_hint = Vector2i(12, 12)
-material = SubResource("ShaderMaterial_v5saw")
 orientation = 0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_w7v1l"]
@@ -378,7 +381,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -436,7 +439,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -501,7 +504,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -559,7 +562,7 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
@@ -657,10 +660,47 @@ shader_parameter/use_global_adapt = true
 shader_parameter/use_global_in = false
 shader_parameter/use_global_out = false
 shader_parameter/use_adapt_palette = 0
-shader_parameter/use_palette_swap = false
+shader_parameter/use_palette_swap = 0
 shader_parameter/palette_offset = Vector2i(0, 0)
 shader_parameter/use_palette_scroll = false
 shader_parameter/palette_scroll_speed = Vector2(0, 0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h4og8"]
+flip_faces = true
+size = Vector3(100, 100, 100)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tvova"]
+render_priority = -1
+shader = ExtResource("20_0tiud")
+shader_parameter/sky_texture = ExtResource("22_tu12e")
+shader_parameter/sky_modulate = Color(1, 1, 1, 1)
+shader_parameter/sky_projection = 2
+shader_parameter/tiling = Vector2i(1, 1)
+shader_parameter/offset = Vector2(0, 0)
+shader_parameter/transparent = false
+shader_parameter/flip_sky = false
+shader_parameter/lock_aspect = true
+shader_parameter/aspect_ratio = 4.0
+shader_parameter/fov = Vector2(180, 180)
+shader_parameter/stretch = 0.250000011875
+shader_parameter/repeat_vertically = false
+shader_parameter/fog_affect = 0.886000042085
+shader_parameter/use_pausable_time = true
+shader_parameter/use_autoscroll = true
+shader_parameter/autoscroll_offset = Vector2(0.01, 0)
+shader_parameter/autoscroll_multipler = 0.25
+shader_parameter/use_global_adapt = true
+shader_parameter/use_global_in = false
+shader_parameter/use_global_out = false
+shader_parameter/use_adapt_palette = 3
+shader_parameter/use_palette_swap = 0
+shader_parameter/palette_in = ExtResource("21_f8s1g")
+shader_parameter/palette_out = ExtResource("21_f8s1g")
+shader_parameter/palette_offset = Vector2i(0, 0)
+shader_parameter/use_palette_scroll = false
+shader_parameter/palette_scroll_speed = Vector2(1, 0)
+shader_parameter/use_global_dither = true
+shader_parameter/dither_scale = 1.0
 
 [node name="TileLighting_Test" type="Node3D" unique_id=623476468 node_paths=PackedStringArray("grid_map")]
 script = ExtResource("1_qvhmq")
@@ -833,11 +873,6 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 1
 mesh = SubResource("PlaneMesh_otdea")
 skeleton = NodePath("../../..")
 
-[node name="MeshInstance3D95" type="MeshInstance3D" parent="." unique_id=1201965229]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 1, -13)
-mesh = SubResource("PlaneMesh_otdea")
-skeleton = NodePath("../../..")
-
 [node name="MeshInstance3D92" type="MeshInstance3D" parent="." unique_id=1206835332]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2, 1, -13)
 mesh = SubResource("PlaneMesh_v5saw")
@@ -868,11 +903,6 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4, 
 mesh = SubResource("PlaneMesh_otdea")
 skeleton = NodePath("../../..")
 
-[node name="MeshInstance3D101" type="MeshInstance3D" parent="." unique_id=476235900]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12, 1, -13)
-mesh = SubResource("PlaneMesh_otdea")
-skeleton = NodePath("../../..")
-
 [node name="MeshInstance3D102" type="MeshInstance3D" parent="." unique_id=1868510229]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 1, -13)
 mesh = SubResource("PlaneMesh_otdea")
@@ -885,7 +915,7 @@ skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D30" type="MeshInstance3D" parent="." unique_id=1000609320]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12, 1, 11)
-mesh = SubResource("PlaneMesh_otdea")
+mesh = SubResource("PlaneMesh_w7v1l")
 skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D6" type="MeshInstance3D" parent="." unique_id=599332475]
@@ -900,7 +930,7 @@ skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D13" type="MeshInstance3D" parent="." unique_id=322445559]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2, 1, 13)
-mesh = SubResource("PlaneMesh_otdea")
+mesh = SubResource("PlaneMesh_w7v1l")
 skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D8" type="MeshInstance3D" parent="." unique_id=1562532462]
@@ -940,7 +970,7 @@ skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D57" type="MeshInstance3D" parent="." unique_id=1695786981]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 1, 11)
-mesh = SubResource("PlaneMesh_otdea")
+mesh = SubResource("PlaneMesh_w7v1l")
 skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D137" type="MeshInstance3D" parent="." unique_id=1869468721]
@@ -1100,6 +1130,16 @@ skeleton = NodePath("../../..")
 
 [node name="MeshInstance3D75" type="MeshInstance3D" parent="." unique_id=214588162]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2, 1, -11)
+mesh = SubResource("PlaneMesh_w7v1l")
+skeleton = NodePath("../../..")
+
+[node name="MeshInstance3D95" type="MeshInstance3D" parent="." unique_id=803172754]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 1, -13)
+mesh = SubResource("PlaneMesh_w7v1l")
+skeleton = NodePath("../../..")
+
+[node name="MeshInstance3D101" type="MeshInstance3D" parent="." unique_id=1725071938]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12, 1, -13)
 mesh = SubResource("PlaneMesh_w7v1l")
 skeleton = NodePath("../../..")
 
@@ -1559,3 +1599,10 @@ autoplay = true
 lightmap = ExtResource("4_h2h7i")
 diminish_map = ExtResource("4_h2h7i")
 lightmap_size = Vector2(42, 42)
+
+[node name="LazySkyboxBecauseThisIsATestMap" type="MeshInstance3D" parent="." unique_id=1881891501]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 4.203953, -2.640975, -0.27874565)
+mesh = SubResource("BoxMesh_h4og8")
+skeleton = NodePath("../..")
+surface_material_override/0 = SubResource("ShaderMaterial_tvova")
+metadata/_edit_lock_ = true

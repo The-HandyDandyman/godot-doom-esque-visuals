@@ -30,15 +30,22 @@ class_name LightmapHelper
 		lightmap_origin = value
 		RenderingServer.global_shader_parameter_set("global_lightmap_origin",lightmap_origin)
 
+func set_light_dim(active:bool,light_diminish_curve:float = 5.5,min_light:float = 0.0, max_light:float = 6.0):
+	RenderingServer.global_shader_parameter_set("light_diminishing",active)
+	if active:
+		RenderingServer.global_shader_parameter_set("light_diminish_curve",light_diminish_curve)
+		RenderingServer.global_shader_parameter_set("light_min_diminish",min_light)
+		RenderingServer.global_shader_parameter_set("light_max_diminish",max_light)
+
 func load_global_lightmap_params(clear:bool = false) -> void:
 	RenderingServer.global_shader_parameter_set("global_lightmap",null if clear else lightmap)
 	RenderingServer.global_shader_parameter_set("global_diminish_map",null if clear else  diminish_map)
 	RenderingServer.global_shader_parameter_set("global_lightmap_size",Vector2.ZERO if clear else lightmap_size)
 	RenderingServer.global_shader_parameter_set("global_lightmap_origin",Vector3.ZERO if clear else lightmap_origin)
 	if clear:
-		ShaderGlobalManager.set_light_dim(false)
+		set_light_dim(false)
 	else:
-		ShaderGlobalManager.set_light_dim(GeneralUtil.is_instance_valid_deep(diminish_map))
+		set_light_dim(GeneralUtil.is_instance_valid_deep(diminish_map))
 func _ready() -> void:
 	load_global_lightmap_params()
 	set_process(false)

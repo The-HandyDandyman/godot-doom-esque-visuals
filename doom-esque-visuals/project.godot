@@ -393,3 +393,7 @@ global_palette_out={
 "type": "sampler2D",
 "value": "res://graphics/palette/screen/PALETTESWAPTEST.png"
 }
+dither_fog={
+"type": "bool",
+"value": false
+}
